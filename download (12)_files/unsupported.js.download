@@ -1,0 +1,82 @@
+(function () {
+  function handleUnsupportedBrowsers() {
+    var unsupportedModal = document.getElementById('unsupported-modal');
+    var closeButton = document.getElementById('unsupported-modal-close-button');
+
+    var setHtmlTagDirection = function () {
+      var isRTL = document.location.pathname.startsWith('/ar/') || document.location.pathname === '/ar'
+      var html = document.getElementsByTagName('html')[0];
+      var dir = isRTL ? 'rtl' : 'ltr';
+      html.setAttribute('dir', dir);
+    }
+
+    var displayUnsupportedModal = function () {
+      unsupportedModal.style.display = 'block';
+      document.querySelector('body').style.overflowY = 'hidden';
+    };
+
+    var removeUnsupportedModal = function () {
+      unsupportedModal.parentNode.removeChild(unsupportedModal);
+      document.querySelector('body').removeAttribute('style');
+    };
+
+    var checkJSFeature = function (jsFunction) {
+      return jsFunction !== undefined;
+    };
+
+    var checkStyleFeature = function (property) {
+      var divElement = document.createElement('div');
+
+      return divElement.style[property] !== undefined;
+    };
+
+    var checkCssFeature = function (feature) {
+      return window.CSS && window.CSS.supports && window.CSS.supports(feature);
+    };
+
+    var isUnsupported = function () {
+      var promiseFeature = checkJSFeature(Promise);
+      var proxyFeature = checkJSFeature(Proxy);
+      var intersectionObserverFeature = checkJSFeature(IntersectionObserver);
+      var mediaCapabilitiesFeature = checkJSFeature(MediaCapabilities);
+      var mediaQueryListEventListenersFeature = checkJSFeature(window.matchMedia("").addEventListener);
+      var flexFeature =
+        checkStyleFeature('flex') && checkStyleFeature('flexFlow');
+      var gridFeature = checkStyleFeature('grid');
+      var cssVariableFeature = checkCssFeature('(--fake-var: red)');
+      var cssMaxFunction = checkCssFeature('margin: max(1px, 2px)');
+
+      return !(
+        promiseFeature &&
+        flexFeature &&
+        gridFeature &&
+        cssVariableFeature &&
+        cssMaxFunction &&
+        proxyFeature &&
+        intersectionObserverFeature &&
+        mediaCapabilitiesFeature &&
+        mediaQueryListEventListenersFeature
+      );
+    };
+
+    try {
+      if (isUnsupported()) {
+        throw new Error('The browser is not supported.');
+      }
+      window.cxIsSupportedBrowser = true;
+    } catch (e) {
+      setHtmlTagDirection();
+      displayUnsupportedModal();
+
+      if (closeButton.addEventListener) {
+        closeButton.addEventListener('click', removeUnsupportedModal);
+      } else {
+        closeButton.attachEvent('onclick', removeUnsupportedModal);
+      }
+
+      console.error(e);
+    }
+  }
+
+  window.addEventListener('load', handleUnsupportedBrowsers);
+})();
